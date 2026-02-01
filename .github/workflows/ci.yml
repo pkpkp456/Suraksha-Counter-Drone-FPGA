@@ -1,0 +1,391 @@
+name: Suraksha CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    # Run tests daily at 2 AM IST
+    - cron: '30 20 * * *'
+
+env:
+  VIVADO_VERSION: '2023.2'
+  PYTHON_VERSION: '3.10'
+
+jobs:
+  # ============================================================================
+  # Code Quality Checks
+  # ============================================================================
+  
+  lint-verilog:
+    name: Lint Verilog/SystemVerilog
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Install Verilator
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y verilator
+    
+    - name: Lint RTL code
+      run: |
+        find rtl/ -name "*.v" -o -name "*.sv" | while read file; do
+          echo "Linting $file"
+          verilator --lint-only -Wall "$file" || exit 1
+        done
+    
+    - name: Check for syntax errors
+      run: |
+        ./scripts/check_syntax.sh
+  
+  lint-python:
+    name: Lint Python Code
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Install dependencies
+      run: |
+        pip install pylint black flake8 mypy
+        pip install -r requirements.txt
+    
+    - name: Run black
+      run: black --check algorithms/ software/ tests/
+    
+    - name: Run flake8
+      run: flake8 algorithms/ software/ tests/ --max-line-length=100
+    
+    - name: Run pylint
+      run: pylint algorithms/ software/ tests/ --fail-under=8.0
+    
+    - name: Run mypy
+      run: mypy algorithms/ software/ tests/ --ignore-missing-imports
+
+  # ============================================================================
+  # Documentation
+  # ============================================================================
+  
+  build-docs:
+    name: Build Documentation
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Install documentation tools
+      run: |
+        pip install sphinx sphinx-rtd-theme
+        pip install -r docs/requirements.txt
+    
+    - name: Build Sphinx documentation
+      run: |
+        cd docs/
+        make html
+    
+    - name: Check for broken links
+      run: |
+        cd docs/
+        make linkcheck
+    
+    - name: Upload documentation
+      uses: actions/upload-artifact@v3
+      with:
+        name: documentation
+        path: docs/_build/html/
+
+  # ============================================================================
+  # Unit Tests
+  # ============================================================================
+  
+  test-verilog:
+    name: Verilog Unit Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Install Icarus Verilog
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y iverilog gtkwave
+    
+    - name: Run unit tests
+      run: |
+        cd rtl/sim
+        ./run_tests.sh unit
+    
+    - name: Generate coverage report
+      run: |
+        cd rtl/sim
+        ./generate_coverage.sh
+    
+    - name: Upload test results
+      uses: actions/upload-artifact@v3
+      with:
+        name: verilog-test-results
+        path: rtl/sim/test_results/
+    
+    - name: Upload coverage report
+      uses: actions/upload-artifact@v3
+      with:
+        name: verilog-coverage
+        path: rtl/sim/coverage/
+
+  test-python:
+    name: Python Unit Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Install dependencies
+      run: |
+        pip install pytest pytest-cov
+        pip install -r requirements.txt
+    
+    - name: Run unit tests
+      run: |
+        pytest tests/ -v --cov=algorithms --cov=software --cov-report=xml --cov-report=html
+    
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v3
+      with:
+        files: ./coverage.xml
+        flags: python
+    
+    - name: Upload test results
+      uses: actions/upload-artifact@v3
+      with:
+        name: python-test-results
+        path: htmlcov/
+
+  # ============================================================================
+  # Algorithm Validation
+  # ============================================================================
+  
+  validate-algorithms:
+    name: Validate Signal Processing Algorithms
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Install dependencies
+      run: |
+        pip install numpy scipy matplotlib
+        pip install -r requirements.txt
+    
+    - name: Run algorithm validation tests
+      run: |
+        cd algorithms/
+        python -m pytest validation/ -v
+    
+    - name: Generate validation plots
+      run: |
+        cd algorithms/
+        python generate_validation_plots.py
+    
+    - name: Upload validation results
+      uses: actions/upload-artifact@v3
+      with:
+        name: algorithm-validation
+        path: algorithms/validation_results/
+
+  # ============================================================================
+  # Security Scanning
+  # ============================================================================
+  
+  security-scan:
+    name: Security Vulnerability Scan
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+    
+    - name: Upload Trivy results to GitHub Security
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: 'trivy-results.sarif'
+    
+    - name: Python dependency check
+      run: |
+        pip install safety
+        safety check --json > safety-report.json || true
+    
+    - name: Upload security reports
+      uses: actions/upload-artifact@v3
+      with:
+        name: security-reports
+        path: |
+          trivy-results.sarif
+          safety-report.json
+
+  # ============================================================================
+  # Build Verification (Simulation Only)
+  # ============================================================================
+  
+  build-verification:
+    name: Build Verification
+    runs-on: ubuntu-latest
+    needs: [lint-verilog, test-verilog]
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Install build tools
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y iverilog
+    
+    - name: Verify module hierarchy
+      run: |
+        ./scripts/verify_hierarchy.sh
+    
+    - name: Check resource estimates
+      run: |
+        ./scripts/estimate_resources.sh
+    
+    - name: Upload build report
+      uses: actions/upload-artifact@v3
+      with:
+        name: build-verification
+        path: build_verification_report.txt
+
+  # ============================================================================
+  # Integration Tests
+  # ============================================================================
+  
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: [test-verilog, test-python]
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y iverilog
+        pip install -r requirements.txt
+    
+    - name: Run integration tests
+      run: |
+        cd tests/integration
+        pytest -v
+    
+    - name: Upload integration test results
+      uses: actions/upload-artifact@v3
+      with:
+        name: integration-test-results
+        path: tests/integration/results/
+
+  # ============================================================================
+  # Performance Benchmarking
+  # ============================================================================
+  
+  performance-benchmarks:
+    name: Performance Benchmarks
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+    
+    - name: Run performance benchmarks
+      run: |
+        cd tests/performance
+        python run_benchmarks.py
+    
+    - name: Upload benchmark results
+      uses: actions/upload-artifact@v3
+      with:
+        name: performance-benchmarks
+        path: tests/performance/results/
+
+  # ============================================================================
+  # Notification
+  # ============================================================================
+  
+  notify:
+    name: Notification
+    runs-on: ubuntu-latest
+    needs: [lint-verilog, lint-python, test-verilog, test-python, build-verification]
+    if: always()
+    
+    steps:
+    - name: Send notification
+      run: |
+        echo "CI/CD Pipeline completed"
+        echo "Status: ${{ job.status }}"
+
+  # ============================================================================
+  # Release (only on main branch with tag)
+  # ============================================================================
+  
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    needs: [lint-verilog, lint-python, test-verilog, test-python, integration-tests]
+    if: startsWith(github.ref, 'refs/tags/v')
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Build release artifacts
+      run: |
+        ./scripts/build_release.sh
+    
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          release/suraksha-*.zip
+          release/CHANGELOG.md
+        body_path: release/RELEASE_NOTES.md
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

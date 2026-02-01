@@ -1,0 +1,385 @@
+# Suraksha Counter-Drone FPGA Project
+# .gitignore
+
+# ============================================================================
+# Xilinx Vivado
+# ============================================================================
+
+# Vivado project files
+*.jou
+*.log
+*.backup.*
+*.restored
+.Xil/
+*.debug
+
+# Synthesis results
+*.dcp
+*.bit
+*.bin
+*.mcs
+
+# Implementation results
+*.runs/
+*.hw/
+*.ip_user_files/
+*.cache/
+*.gen/
+
+# Simulation results
+*.sim/
+*.wdb
+*.wcfg
+*.vcd
+*.saif
+*.pb
+
+# IP cores
+ip_repo/*/*.xci.out
+*.xpr.backup
+
+# HLS
+.autopilot/
+*.log
+*.rpt
+*.tcl.backup
+
+# ============================================================================
+# Python
+# ============================================================================
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# PyCharm
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb_checkpoints
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+
+# ============================================================================
+# MATLAB
+# ============================================================================
+
+# MATLAB autosave
+*.asv
+*.m~
+
+# MATLAB build
+slprj/
+*.slxc
+
+# MEX files
+*.mex*
+*.mexw64
+*.mexa64
+
+# Simulink cache
+slprj/
+*.autosave
+
+# ============================================================================
+# C/C++
+# ============================================================================
+
+# Compiled Object files
+*.o
+*.obj
+*.ko
+*.elf
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Libraries
+*.lib
+*.a
+*.la
+*.lo
+
+# Shared objects
+*.dll
+*.so
+*.so.*
+*.dylib
+
+# Executables
+*.exe
+*.out
+*.app
+*.i*86
+*.x86_64
+*.hex
+
+# Debug files
+*.dSYM/
+*.su
+*.idb
+*.pdb
+
+# ============================================================================
+# Documentation
+# ============================================================================
+
+# Sphinx documentation
+docs/_build/
+docs/_static/
+docs/_templates/
+
+# LaTeX
+*.aux
+*.lof
+*.lot
+*.fls
+*.out
+*.toc
+*.fmt
+*.fot
+*.cb
+*.cb2
+*.lb
+
+# ============================================================================
+# Operating System
+# ============================================================================
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# ============================================================================
+# IDEs and Editors
+# ============================================================================
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+
+# Vim
+*.swp
+*.swo
+*~
+.*.sw?
+
+# Eclipse
+.project
+.cproject
+.settings/
+
+# ============================================================================
+# Build and Test Results
+# ============================================================================
+
+# Build directories
+build/
+bin/
+obj/
+out/
+
+# Test results
+test_results/
+coverage/
+*.xml
+*.junit
+
+# ============================================================================
+# Project Specific
+# ============================================================================
+
+# Large data files
+*.wav
+*.bin
+*.dat
+data/raw/*
+data/test/*
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Secrets and credentials
+*.key
+*.pem
+*.p12
+secrets/
+.env
+.env.local
+credentials.json
+
+# Generated reports
+reports/
+logs/
+*.pdf
+*.html
+
+# Bitstream files (too large for git)
+bitstreams/
+*.bit
+*.bin
+
+# Checkpoint files
+*.checkpoint
+
+# Local configuration
+local_config.yaml
+local_settings.py
+
+# Hardware test data
+hardware_logs/
+capture_data/
+field_test_results/
+
+# ============================================================================
+# Vendor Libraries (if not using submodules)
+# ============================================================================
+
+# Xilinx IP
+ip_repo/xilinx_*
+vivado_ip/
+
+# Third-party libraries
+third_party/
+vendor/
+
+# ============================================================================
+# Continuous Integration
+# ============================================================================
+
+# GitLab CI
+.gitlab-ci-local/
+
+# GitHub Actions
+.github/workflows/cache/
+
+# Jenkins
+.jenkins/
+
+# ============================================================================
+# Documentation Build Artifacts
+# ============================================================================
+
+# Doxygen
+doxygen/html/
+doxygen/latex/
+doxygen_sqlite3.db
+
+# MkDocs
+site/
+
+# ============================================================================
+# Sensitive Data (IMPORTANT)
+# ============================================================================
+
+# Never commit these
+classified/
+sensitive_data/
+export_controlled/
+deployment_configs/
+field_deployment/
+*_classified_*
+*_sensitive_*
+*SECRET*
+*CONFIDENTIAL*
+
+# ============================================================================
+# Package Managers
+# ============================================================================
+
+# npm
+node_modules/
+package-lock.json
+
+# pip
+pip-log.txt
+pip-delete-this-directory.txt
+
+# conda
+*.conda
+*.tar.bz2
+
+# ============================================================================
+# Archive files
+# ============================================================================
+
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# ============================================================================
+# Backup files
+# ============================================================================
+
+*.bak
+*.backup
+*.old
+*~
+
+# ============================================================================
+# Keep specific files
+# ============================================================================
+
+# Keep example configurations
+!examples/configs/*.example
+!.gitkeep
+
+# Keep documentation templates
+!docs/templates/
+
+# Keep test fixtures
+!tests/fixtures/
+
+# ============================================================================
+# End of .gitignore
+# ============================================================================
